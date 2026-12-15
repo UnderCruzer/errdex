@@ -19,10 +19,10 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            args: --mac dmg --arm64 --x64
+            args: --mac --arm64 --x64
             files: dist/*.dmg dist/*.zip dist/*.blockmap dist/latest-mac.yml
           - os: windows-latest
-            args: --win nsis --x64
+            args: --win --x64
             files: dist/*.exe dist/*.blockmap dist/latest.yml
     runs-on: ${{ matrix.os }}
     defaults:
