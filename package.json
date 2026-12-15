@@ -1,0 +1,34 @@
+{
+  "name": "errdex",
+  "version": "0.1.0",
+  "description": "개발하면서 만나는 에러를 포켓몬 도감처럼 수집하는 CLI — Gotta catch 'em all (errors).",
+  "type": "module",
+  "bin": {
+    "errdex": "bin/errdex.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "cli",
+    "error",
+    "errors",
+    "pokedex",
+    "dex",
+    "collection",
+    "gamification",
+    "developer-tools",
+    "stderr",
+    "korean"
+  ],
+  "license": "MIT"
+}
