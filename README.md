@@ -1,5 +1,7 @@
 # 📕 errdex — 에러 도감
 
+**한국어** | [English](README.en.md)
+
 > 개발하면서 만나는 에러, 그냥 보내기 아깝지 않나요?
 > **errdex**는 터미널에서 만난 에러를 포켓몬 도감처럼 수집하는 CLI입니다.
 
@@ -11,11 +13,27 @@ Python, JavaScript/Node, TypeScript, Rust, Go, Java, git, npm, Docker 등 **90�
 - 원래 명령의 출력과 종료 코드는 그대로 둡니다
 - 기록은 내 컴퓨터(`~/.errdex/dex.json`)에만 남고, 어디에도 전송하지 않습니다
 
+<p align="center"><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/discover.png" alt="errdex 실행 화면: 새로운 에러 발견" width="760"></p>
+
 ## 설치
 
 ```bash
 npm install -g errdex
 ```
+
+## 실행 화면
+
+| 전설의 에러 출현 | 상세 카드 |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/legendary.png" alt="전설의 에러" width="420"> | <img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/show.png" alt="상세 카드" width="420"> |
+
+<details>
+<summary><b>도감 목록</b> (<code>errdex</code>) · <b>통계</b> (<code>errdex stats</code>) 펼쳐보기</summary>
+
+<p><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/dex.png" alt="도감 목록" width="640"> <img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/stats.png" alt="통계" width="640"></p>
+</details>
+
+> 화면은 `node scripts/screenshots.mjs`로 실제 명령을 실행해 만듭니다 (도감 데이터 일부는 데모용 예시).
 
 ## 사용법
 
@@ -186,6 +204,7 @@ alias e='errdex run'
 ```bash
 git clone <repo> && cd errdex
 npm test               # node:test 기반 단위 테스트
+node scripts/screenshots.mjs   # README 실행 화면 다시 찍기 (macOS + Chrome)
 npm link               # 로컬 코드로 errdex 명령 연결
 ERRDEX_HOME=/tmp/dex node bin/errdex.js run -- node -e "null.x"   # 실제 도감을 건드리지 않고 실험
 ```
