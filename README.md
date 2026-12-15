@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/app/build/icon.png" alt="errdex" width="128"></p>
+
 # 📕 errdex — 에러 도감
 
 **한국어** | [English](README.en.md)
@@ -16,6 +18,28 @@ Python, JavaScript/Node, TypeScript, Rust, Go, Java, git, npm, Docker 등 **90�
 <p align="center"><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/discover.png" alt="errdex 실행 화면: 새로운 에러 발견" width="760"></p>
 
 ## 설치
+
+### 데스크톱 앱 (.dmg / .exe)
+
+[**Releases**](https://github.com/UnderCruzer/errdex/releases/latest)에서 내려받으세요.
+
+| OS | 파일 |
+| --- | --- |
+| macOS (Apple Silicon) | `errdex-버전-mac-arm64.dmg` |
+| macOS (Intel) | `errdex-버전-mac-x64.dmg` |
+| Windows | `errdex-버전-windows-setup.exe` |
+
+- 창에서 도감을 보고, 메뉴바(트레이)에 수집률이 표시됩니다. 창을 닫아도 메뉴바에 남아 새 에러를 알려줍니다.
+- 처음 실행하면 **터미널 명령 설치**를 물어봅니다. 설치하면 Node.js 없이도 `errdex run`을 쓸 수 있습니다.
+  (macOS: `/usr/local/bin/errdex`, Windows: 사용자 PATH에 추가. 메뉴바 메뉴에서 언제든 다시 설치 가능)
+- 메뉴바 메뉴에서 "새 에러 알림", "로그인 시 자동 실행"을 켜고 끌 수 있습니다.
+
+> **처음 열 때 경고가 뜨나요?** 아직 유료 코드 서명을 하지 않은 앱이라 그렇습니다.
+> - **macOS**: 처음 열면 차단됩니다. **시스템 설정 → 개인정보 보호 및 보안** 맨 아래의 **"그래도 열기"**를 누르세요.
+>   또는 터미널에서 `xattr -dr com.apple.quarantine /Applications/errdex.app`
+> - **Windows**: "Windows의 PC 보호" 창에서 **추가 정보 → 실행**을 누르세요.
+
+### 터미널 명령만 (npm)
 
 ```bash
 npm install -g errdex
@@ -238,6 +262,17 @@ node scripts/screenshots.mjs   # README 실행 화면 다시 찍기 (macOS + Chr
 npm link               # 로컬 코드로 errdex 명령 연결
 ERRDEX_HOME=/tmp/dex node bin/errdex.js run -- node -e "null.x"   # 실제 도감을 건드리지 않고 실험
 ```
+
+데스크톱 앱 (`app/`, Electron):
+
+```bash
+cd app && npm install
+npm start            # 개발 모드 실행
+npm run dist:mac     # dmg 빌드 (app/dist)
+npm run icons        # 아이콘 다시 만들기 (app/scripts/make-icons.mjs)
+```
+
+`v*` 태그를 올리면 GitHub Actions가 macOS·Windows용 설치 파일을 빌드해 Release에 첨부합니다.
 
 새 에러 종을 추가할 때는 기존 사용자의 도감 번호가 밀리지 않도록 `src/species.js`의 **배열 맨 끝**에 추가하고,
 `src/detect.js`에 감지 규칙을, `test/detect.test.js`에 샘플을 넣어주세요.

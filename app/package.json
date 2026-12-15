@@ -1,0 +1,95 @@
+{
+  "name": "errdex-app",
+  "productName": "errdex",
+  "version": "0.3.0",
+  "private": true,
+  "description": "errdex 데스크톱 앱 — 내 에러 도감을 창과 메뉴바에서",
+  "author": "UnderCruzer",
+  "license": "MIT",
+  "homepage": "https://github.com/UnderCruzer/errdex",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "sync": "node scripts/sync-cli.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "start": "npm run sync && electron .",
+    "dist:mac": "npm run sync && electron-builder --mac",
+    "dist:win": "npm run sync && electron-builder --win"
+  },
+  "build": {
+    "appId": "io.github.undercruzer.errdex",
+    "productName": "errdex",
+    "copyright": "MIT License",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "assets/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "errdex",
+        "to": "errdex"
+      }
+    ],
+    "artifactName": "errdex-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "title": "errdex ${version}",
+      "contents": [
+        {
+          "x": 150,
+          "y": 190
+        },
+        {
+          "x": 390,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "window": {
+        "width": 540,
+        "height": 380
+      }
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "errdex",
+      "artifactName": "errdex-${version}-windows-setup.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

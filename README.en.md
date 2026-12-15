@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/app/build/icon.png" alt="errdex" width="128"></p>
+
 # 📕 errdex — the Error Dex
 
 [한국어](README.md) | **English**
@@ -22,6 +24,28 @@ A new error gets a big welcome. One you have already caught just gets its counte
 *On the second run it's just `📖 ZeroDivisionError ×2`.*
 
 ## Install
+
+### Desktop app (.dmg / .exe)
+
+Download from [**Releases**](https://github.com/UnderCruzer/errdex/releases/latest).
+
+| OS | File |
+| --- | --- |
+| macOS (Apple Silicon) | `errdex-<version>-mac-arm64.dmg` |
+| macOS (Intel) | `errdex-<version>-mac-x64.dmg` |
+| Windows | `errdex-<version>-windows-setup.exe` |
+
+- Browse your dex in a window, with your progress in the menu bar / tray. Closing the window keeps errdex in the menu bar so it can still notify you.
+- On first launch it offers to **install the terminal command**, so `errdex run` works even without Node.js
+  (macOS: `/usr/local/bin/errdex`, Windows: added to your user PATH; you can reinstall from the menu bar menu any time).
+- Toggle notifications and launch-at-login from the menu bar menu.
+
+> **Seeing a warning on first launch?** The app isn't code-signed with a paid certificate yet.
+> - **macOS**: it's blocked the first time. Go to **System Settings → Privacy & Security** and click **"Open Anyway"** at the bottom,
+>   or run `xattr -dr com.apple.quarantine /Applications/errdex.app`.
+> - **Windows**: on the "Windows protected your PC" screen, click **More info → Run anyway**.
+
+### Terminal command only (npm)
 
 ```bash
 npm install -g errdex
@@ -147,6 +171,17 @@ npm link                       # use your local checkout as the errdex command
 node scripts/screenshots.mjs   # regenerate README screenshots (macOS + Chrome)
 ERRDEX_HOME=/tmp/dex node bin/errdex.js run -- node -e "null.x"   # experiment without touching your real dex
 ```
+
+Desktop app (`app/`, Electron):
+
+```bash
+cd app && npm install
+npm start            # run in development
+npm run dist:mac     # build a dmg (app/dist)
+npm run icons        # regenerate icons (app/scripts/make-icons.mjs)
+```
+
+Pushing a `v*` tag makes GitHub Actions build the macOS and Windows installers and attach them to the Release.
 
 To add a species, append it to the **end** of the array in `src/species.js` (so existing dex numbers don't shift), add a rule in `src/detect.js` and a sample in `test/detect.test.js`.
 

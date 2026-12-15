@@ -5,7 +5,7 @@ import { constants as osConstants } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import { detect } from '../src/detect.js';
 import { load, save, record, reset, dexPath, totalEncounters } from '../src/store.js';
-import { notify, notifyEnabled, buildNotification } from '../src/notify.js';
+import { notify, notifyEnabled, buildNotification, appRunning } from '../src/notify.js';
 import { TOTAL, SPECIES } from '../src/species.js';
 import {
   palette, colorEnabled, renderFindings, renderNothing, renderDex, findSpecies, renderCard, renderStats, renderHelp,
@@ -30,7 +30,7 @@ function collect(text, { cmd, signal, label, exitCode }) {
     const results = record(dex, findings, { command: label.slice(0, 300), cwd: process.cwd() });
     save(dex);
     process.stderr.write('\n' + renderFindings(results, dex, err) + '\n');
-    if (notifyEnabled()) {
+    if (notifyEnabled() && !appRunning()) {
       notify(buildNotification(results, SPECIES.filter((s) => dex.caught[s.id]).length, TOTAL));
     }
   } catch (e) {
@@ -45,6 +45,8 @@ async function run(argv) {
     return 2;
   }
   const env = { ...process.env };
+  // 데스크톱 앱에 내장된 런타임(Electron)으로 실행될 때 쓰는 변수가 자식에게 새지 않게 한다
+  delete env.ELECTRON_RUN_AS_NODE;
   if ((process.stderr.isTTY || process.stdout.isTTY) && !('NO_COLOR' in env) && env.FORCE_COLOR === undefined) {
     env.FORCE_COLOR = '1';
   }

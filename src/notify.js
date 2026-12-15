@@ -2,7 +2,21 @@
 //   macOS: osascript, Linux: notify-send, Windows: PowerShell 풍선 알림
 // 알림은 분리된 프로세스로 띄우고 기다리지 않는다. 실패해도 조용히 넘어간다.
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { byId, formatNo } from './species.js';
+import { dexDir } from './store.js';
+
+/** 데스크톱 앱이 켜져 있으면 알림은 앱이 띄운다 (중복 방지). 앱은 ~/.errdex/app.json 에 pid를 남긴다. */
+export function appRunning() {
+  try {
+    const { pid } = JSON.parse(readFileSync(join(dexDir(), 'app.json'), 'utf8'));
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** 알림을 띄울지: ERRDEX_NOTIFY=0 이면 끔, =1 이면 강제로 켬, 그 외엔 터미널(TTY)에서 쓸 때만, CI에서는 끔. */
 export function notifyEnabled(env = process.env, isTTY = Boolean(process.stderr.isTTY)) {
