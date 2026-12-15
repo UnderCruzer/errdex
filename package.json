@@ -2,6 +2,14 @@
   "name": "errdex",
   "version": "0.1.0",
   "description": "개발하면서 만나는 에러를 포켓몬 도감처럼 수집하는 CLI — Gotta catch 'em all (errors).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UnderCruzer/errdex.git"
+  },
+  "homepage": "https://github.com/UnderCruzer/errdex#readme",
+  "bugs": {
+    "url": "https://github.com/UnderCruzer/errdex/issues"
+  },
   "type": "module",
   "bin": {
     "errdex": "bin/errdex.js"
