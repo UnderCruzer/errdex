@@ -52,8 +52,36 @@ errdex run -- <command...>      # run a command and catch errors from its stderr
 errdex                          # progress bar + dex list
 errdex show <number|name>       # detail card (e.g. errdex show 9, errdex show KeyError)
 errdex stats                    # statistics
+errdex ui                       # browse your dex in the browser (live)
 errdex reset                    # wipe the dex (asks first, keeps dex.json.bak)
 ```
+
+### 🖥️ Web dex (`errdex ui`)
+
+```bash
+errdex ui                # opens http://localhost:7979 in your browser
+errdex ui --port 8080    # choose a port (falls back to a free one if busy)
+errdex ui --no-open      # just print the address
+```
+
+- Card grid: unseen errors as `???` silhouettes, legendaries with a shimmering border
+- Language filter, search, sorting (number, most met, recently found, rarity) and "caught only"
+- Click a card for details (first encounter, command, directory, sample message)
+- Titles that grow with your collection, from "에러 새내기" (error rookie) to "에러 마스터" (error master)
+- **Live**: leave it open, run `errdex run` in another terminal, and the new card pops in with a NEW badge
+- Deep links: `http://localhost:7979/#no-77` opens that species' card
+- Listens on 127.0.0.1 only; other websites can't read your dex
+
+<p align="center"><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/web.png" alt="Web dex" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/web-detail.png" alt="Web dex detail card" width="820"></p>
+
+### 🔔 Desktop notifications
+
+A newly caught error triggers an OS notification (macOS Notification Center, Linux `notify-send`, Windows balloon tip); legendaries get a special title.
+
+- Only when run from a terminal, never in CI (`CI` env var)
+- Disable with `export ERRDEX_NOTIFY=0`; force on with `ERRDEX_NOTIFY=1`
+- On macOS, if nothing shows up, allow "Script Editor" in System Settings → Notifications
 
 ### 💡 Alias tip
 
@@ -105,6 +133,7 @@ Rarity runs from ★1 (common) to ★5 (legendary). The full list lives in [`src
 | --- | --- |
 | `NO_COLOR` | Disables color if set (color is also off when output isn't a TTY) |
 | `ERRDEX_HOME` | Where the dex is stored (default `~/.errdex`) |
+| `ERRDEX_NOTIFY` | `0` disables desktop notifications, `1` forces them on |
 
 For each species the dex stores first/last seen time, count, the first command and directory, and a sample message.
 Because the first command is saved verbatim, be careful if you put passwords or tokens on the command line.

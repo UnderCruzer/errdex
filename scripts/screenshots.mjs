@@ -3,8 +3,9 @@
 // 실제 명령을 가상 터미널(script)에서 실행해 ANSI 출력을 받고,
 // HTML 터미널 창으로 옮긴 뒤 headless Chrome으로 PNG를 찍는다.
 // 실제 ~/.errdex 는 건드리지 않는다 (임시 ERRDEX_HOME 사용).
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync, openSync } from 'node:fs';
+import { execFileSync, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync, openSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -185,5 +186,32 @@ for (const [name, steps] of Object.entries(scenes)) {
   ], { stdio: 'ignore' });
   console.log(`✔ docs/screenshots/${name}.png (${lines} lines)`);
 }
+// ── 웹 도감 (errdex ui) ──────────────────────────────────
+process.env.ERRDEX_HOME = dexHome;
+{ // 장면 실행으로 기록된 임시 폴더 경로를 데모용 경로로 바꾼다
+  const f = join(dexHome, 'dex.json');
+  const d = JSON.parse(readFileSync(f, 'utf8'));
+  for (const e of [...Object.values(d.caught), ...Object.values(d.unknown)]) {
+    if (e.cwd && e.cwd.includes('errdex-shots-')) e.cwd = join(H, 'projects', 'my-app');
+  }
+  writeFileSync(f, JSON.stringify(d, null, 2));
+}
+const { createDexServer, listen } = await import('../src/web.js');
+const server = createDexServer();
+const port = await listen(server, 0);
+const webShots = [
+  ['web', '/', 1440, 1500],
+  ['web-detail', '/#no-77', 1440, 1000],
+];
+for (const [name, path, w, h] of webShots) {
+  await promisify(execFile)(CHROME, [
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${profile}`,
+    '--force-device-scale-factor=1.5', '--virtual-time-budget=4000',
+    `--window-size=${w},${h}`, `--screenshot=${join(OUT, `${name}.png`)}`, `http://localhost:${port}${path}`,
+  ]);
+  console.log(`✔ docs/screenshots/${name}.png`);
+}
+server.close();
+
 if (!process.env.KEEP) rmSync(work, { recursive: true, force: true });
 else console.log('작업 폴더:', work);

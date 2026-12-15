@@ -1,6 +1,6 @@
 {
   "name": "errdex",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "개발하면서 만나는 에러를 포켓몬 도감처럼 수집하는 CLI — a Pokédex for the errors you meet while coding.",
   "repository": {
     "type": "git",
@@ -37,7 +37,9 @@
     "gamification",
     "developer-tools",
     "stderr",
-    "korean"
+    "korean",
+    "dashboard",
+    "notification"
   ],
   "license": "MIT"
 }

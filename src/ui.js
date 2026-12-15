@@ -293,10 +293,12 @@ export function renderHelp(c, version) {
     <명령> 2>&1 | errdex scan  표준입력에서 에러를 채집
     errdex show <번호|이름>    상세 카드 보기 (예: errdex show 25, errdex show KeyError)
     errdex stats               통계 보기
+    errdex ui [--port N]       브라우저로 도감 보기 (실시간 반영, --no-open)
     errdex reset [--yes]       도감 초기화 (확인 후)
 
   ${c.bold('팁')}
     alias e='errdex run'       이제 ${c.cyan('e npm test')} 만으로 채집 시작
     도감 위치: ~/.errdex/dex.json ${c.gray('(ERRDEX_HOME 으로 변경 가능)')}
+    새 에러를 잡으면 데스크톱 알림이 뜹니다 ${c.gray('(끄기: ERRDEX_NOTIFY=0)')}
 `;
 }

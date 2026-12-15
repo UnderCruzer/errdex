@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>errdex · 에러 도감</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📕</text></svg>">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b0e14; --panel: #121722; --panel2: #171d2b; --line: #252d3d; --line2: #313b50;
+  --text: #e8ecf3; --muted: #8a94a8; --faint: #5a6478;
+  --accent: #ff5a5f; --accent2: #ff8a5c; --gold: #f5c84c; --purple: #b98cff; --green: #5fd38d;
+  --radius: 14px;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); word-break: keep-all; overflow-wrap: anywhere; }
+button, input, select { font: inherit; color: inherit; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+
+/* ── 헤더 ── */
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; margin-bottom: 22px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.logo { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 28px;
+  background: linear-gradient(145deg, var(--accent), #c7343a); box-shadow: 0 8px 24px rgba(255,90,95,.25), inset 0 1px 0 rgba(255,255,255,.25); }
+.brand h1 { margin: 0; font-size: 24px; letter-spacing: .02em; }
+.brand h1 small { font-size: 14px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+.rank { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.rank b { color: var(--gold); font-weight: 600; }
+.live { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(95,211,141,.6); animation: pulse 2s infinite; }
+.live.off i { background: var(--faint); animation: none; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(95,211,141,0); } 100% { box-shadow: 0 0 0 0 rgba(95,211,141,0); } }
+
+/* ── 요약 ── */
+.summary { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 22px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.stat .v { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.stat .v small { font-size: 14px; color: var(--muted); font-weight: 500; }
+.progress { height: 10px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 10px; border: 1px solid var(--line); }
+.progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2), var(--gold)); border-radius: 99px; transition: width .6s ease; }
+
+/* ── 레이아웃 ── */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line2); background: var(--panel); padding: 5px 11px; border-radius: 99px; font-size: 13px; cursor: pointer; color: var(--muted); }
+.chip:hover { color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.chip .n { opacity: .65; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.tools { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+.search { background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 6px 10px; width: 180px; }
+.search:focus, select:focus, .chip:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select { background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 6px 8px; }
+label.toggle { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+
+/* ── 카드 ── */
+.group-title { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 10px; font-size: 15px; font-weight: 700; }
+.group-title span { font-size: 12px; color: var(--muted); font-weight: 500; }
+.group-title:first-child { margin-top: 4px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; }
+.card { position: relative; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 13px 12px; cursor: pointer; min-height: 118px; display: flex; flex-direction: column; gap: 6px;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.card:hover { transform: translateY(-2px); border-color: var(--line2); box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+.card .top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.card .no { font-family: var(--mono); color: var(--faint); }
+.card .stars { color: var(--gold); letter-spacing: 1px; font-size: 11px; }
+.card .stars .off { color: var(--line2); }
+.card .name { font-family: var(--mono); font-weight: 700; font-size: 14.5px; line-height: 1.3; word-break: break-word; }
+.card .meta { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+.type { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.count { font-family: var(--mono); color: var(--text); font-weight: 600; }
+
+.card.unseen { background: repeating-linear-gradient(135deg, var(--panel) 0 10px, #10141d 10px 20px); border-style: dashed; cursor: default; }
+.card.unseen:hover { transform: none; box-shadow: none; border-color: var(--line); }
+.card.unseen .sil { flex: 1; display: grid; place-items: center; font: 700 30px var(--mono); color: #222a3a; text-shadow: 0 1px 0 rgba(255,255,255,.03); }
+.card.unseen .meta { color: var(--faint); }
+
+.card.r4 { border-color: rgba(185,140,255,.45); box-shadow: inset 0 0 0 1px rgba(185,140,255,.12); }
+.card.r5 { border: 1px solid transparent;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(120deg, #f5c84c, #ff8a5c, #b98cff, #5fd3d0, #f5c84c) border-box;
+  background-size: 100% 100%, 300% 300%; animation: legend 6s linear infinite; }
+.card.r5 .name { color: var(--gold); }
+@keyframes legend { to { background-position: 0 0, 300% 0; } }
+.card .badge { position: absolute; top: -8px; right: 10px; background: var(--accent); color: #fff; font: 700 10px var(--sans); padding: 2px 7px; border-radius: 99px; letter-spacing: .05em; }
+.card.fresh { animation: pop .9s ease; }
+@keyframes pop { 0% { transform: scale(.9); box-shadow: 0 0 0 0 rgba(255,90,95,.8); } 60% { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(255,90,95,0); } 100% { transform: none; } }
+
+.unknown-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.card.unk { border-style: dashed; border-color: rgba(245,200,76,.35); min-height: 0; }
+.card.unk .no { color: var(--gold); }
+.empty { color: var(--muted); padding: 40px 0; text-align: center; }
+.empty code { font-family: var(--mono); background: var(--panel2); padding: 2px 6px; border-radius: 6px; color: var(--text); }
+
+/* ── 사이드 ── */
+aside { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 16px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.box h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; font-size: 13px; margin-bottom: 8px; }
+.row:last-child { margin-bottom: 0; }
+.row .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .lbl small { color: var(--faint); margin-left: 4px; }
+.row .num { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { grid-column: 1 / -1; height: 6px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
+.bar > div { height: 100%; border-radius: 99px; background: var(--accent); }
+.bar.lang > div { background: var(--green); }
+.recent { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--line); gap: 8px; }
+.recent:last-child { border: 0; }
+.recent .when { color: var(--faint); font-size: 12px; white-space: nowrap; }
+.recent .nm { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent .nm small { color: var(--faint); margin-right: 6px; }
+
+/* ── 상세 ── */
+dialog { border: 0; padding: 0; background: transparent; color: var(--text); max-width: 560px; width: calc(100% - 32px); }
+dialog::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px); }
+.detail:focus { outline: none; }
+.detail { background: var(--panel); border: 1px solid var(--line2); border-radius: 18px; overflow: hidden; }
+.detail .hero { padding: 22px 24px 18px; background: radial-gradient(120% 140% at 0% 0%, rgba(255,90,95,.18), transparent 60%), var(--panel2); border-bottom: 1px solid var(--line); position: relative; }
+.detail.r5 .hero { background: radial-gradient(120% 140% at 0% 0%, rgba(245,200,76,.25), transparent 60%), var(--panel2); }
+.detail .hero .no { font-family: var(--mono); color: var(--muted); font-size: 13px; }
+.detail .hero h2 { margin: 2px 0 8px; font: 700 26px/1.2 var(--mono); word-break: break-word; }
+.detail.r5 .hero h2 { color: var(--gold); }
+.detail .tags { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.detail .tags .stars { color: var(--gold); letter-spacing: 1px; }
+.detail .desc { padding: 16px 24px; font-size: 15px; line-height: 1.65; border-bottom: 1px solid var(--line); }
+.detail dl { margin: 0; padding: 14px 24px 20px; display: grid; grid-template-columns: 84px 1fr; gap: 8px 12px; font-size: 13.5px; }
+.detail dt { color: var(--muted); }
+.detail dd { margin: 0; word-break: break-all; }
+.detail dd code { font-family: var(--mono); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); padding: 2px 6px; border-radius: 6px; }
+.detail pre { margin: 0; font: 12px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--line); padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; word-break: break-all; color: #ffb4b4; }
+.close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel); cursor: pointer; color: var(--muted); }
+.close:hover { color: var(--text); }
+
+/* ── 토스트 ── */
+.toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 10; }
+.toast { background: var(--panel2); border: 1px solid var(--line2); border-left: 4px solid var(--accent); border-radius: 12px; padding: 12px 16px; min-width: 260px; max-width: 360px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.45); animation: slide .35s ease; }
+.toast.legend { border-left-color: var(--gold); }
+.toast b { display: block; font-size: 13px; }
+.toast span { font-family: var(--mono); font-size: 14px; }
+@keyframes slide { from { transform: translateY(16px); opacity: 0; } }
+
+footer { margin-top: 36px; color: var(--faint); font-size: 12px; text-align: center; }
+footer code { font-family: var(--mono); color: var(--muted); }
+
+@media (max-width: 980px) {
+  .layout { grid-template-columns: 1fr; }
+  aside { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .summary { grid-template-columns: 1fr 1fr; }
+  .tools { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">📕</div>
+      <div>
+        <h1>ERRDEX <small>에러 도감</small></h1>
+        <div class="rank" id="rank"></div>
+      </div>
+    </div>
+    <div class="live" id="live" title="3초마다 도감을 새로 읽습니다"><i></i><span>실시간 반영 중</span></div>
+  </header>
+
+  <section class="summary" aria-label="요약">
+    <div class="stat"><div class="k">수집률</div><div class="v" id="s-caught">–</div><div class="progress"><div id="s-bar" style="width:0"></div></div></div>
+    <div class="stat"><div class="k">총 조우</div><div class="v" id="s-enc">–</div></div>
+    <div class="stat"><div class="k">전설</div><div class="v" id="s-legend">–</div></div>
+    <div class="stat"><div class="k">미기록종</div><div class="v" id="s-unknown">–</div></div>
+  </section>
+
+  <div class="layout">
+    <main>
+      <div class="controls">
+        <div class="chips" id="langs" role="group" aria-label="언어 필터"></div>
+        <div class="tools">
+          <input class="search" id="q" type="search" placeholder="이름 검색…" aria-label="이름 검색">
+          <select id="sort" aria-label="정렬">
+            <option value="no">번호순</option>
+            <option value="count">많이 만난 순</option>
+            <option value="recent">최근 발견순</option>
+            <option value="rarity">희귀도순</option>
+          </select>
+          <label class="toggle"><input type="checkbox" id="onlySeen"> 잡은 것만</label>
+        </div>
+      </div>
+      <div id="dex"></div>
+    </main>
+    <aside>
+      <div class="box"><h3>🏆 가장 많이 만난 에러</h3><div id="top"></div></div>
+      <div class="box"><h3>🗺️ 언어별 완성률</h3><div id="langstat"></div></div>
+      <div class="box"><h3>🆕 최근 발견</h3><div id="recent"></div></div>
+    </aside>
+  </div>
+
+  <footer>도감 파일: <code>~/.errdex/dex.json</code> · 터미널에서 <code>errdex run -- &lt;명령&gt;</code> 으로 채집하면 이 화면에 바로 나타납니다.</footer>
+</div>
+
+<dialog id="dlg" aria-label="상세 정보"></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+const TYPE_COLOR = { 문법:'#f2cc60', 타입:'#6cb6ff', 런타임:'#ff6b6b', 메모리:'#d2a8ff', 의존성:'#76e3ea', 파일:'#7ee787',
+  권한:'#ff8b8b', 네트워크:'#5fd3d0', 동시성:'#e2a8ff', 버전관리:'#f8a35c', 시스템:'#9aa4b8', 인내심:'#a5f0b0' };
+const RARITY_LABEL = { 1:'흔함', 2:'보통', 3:'희귀', 4:'매우 희귀', 5:'전설' };
+const RANKS = [[0,'에러 새내기'],[10,'디버깅 견습생'],[25,'스택트레이스 탐험가'],[50,'버그 사냥꾼'],[75,'에러 박사'],[100,'에러 마스터 👑']];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const fmtNo = (n) => '#' + String(n).padStart(3, '0');
+const stars = (r) => '★'.repeat(r) + `<span class="off">${'★'.repeat(5 - r)}</span>`;
+const typeTag = (t) => `<span class="type" style="color:${TYPE_COLOR[t] || '#9aa4b8'}">${esc(t)}</span>`;
+function ago(iso) {
+  const s = Math.max(0, (Date.now() - new Date(iso)) / 1000);
+  if (s < 60) return '방금 전';
+  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
+  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
+  if (s < 86400 * 30) return `${Math.floor(s / 86400)}일 전`;
+  if (s < 86400 * 365) return `${Math.floor(s / 86400 / 30)}개월 전`;
+  return `${Math.floor(s / 86400 / 365)}년 전`;
+}
+function fmtDate(iso) {
+  const d = new Date(iso), p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+const state = { data: null, lang: '전체', q: '', sort: 'no', onlySeen: false, known: null, fresh: new Set() };
+
+function renderSummary(d) {
+  const pct = Math.floor((d.caught / d.total) * 100);
+  $('s-caught').innerHTML = `${d.caught}<small> / ${d.total} (${pct}%)</small>`;
+  $('s-bar').style.width = `${(d.caught / d.total) * 100}%`;
+  $('s-enc').innerHTML = `${d.encounters.toLocaleString()}<small>회</small>`;
+  const legends = d.species.filter((s) => s.seen && s.rarity === 5).length;
+  $('s-legend').innerHTML = `${legends}<small> / ${d.legendTotal}</small>`;
+  $('s-unknown').innerHTML = `${d.unknown.length}<small>종</small>`;
+  const rank = RANKS.filter(([min]) => pct >= min).pop()[1];
+  $('rank').innerHTML = `칭호 <b>${esc(rank)}</b> · ${d.caught === 0 ? '첫 에러를 기다리는 중' : `다음 칭호까지 ${nextRankLeft(d)}종`}`;
+}
+function nextRankLeft(d) {
+  const pct = (d.caught / d.total) * 100;
+  const next = RANKS.find(([min]) => min > pct);
+  return next ? Math.max(1, Math.ceil((next[0] / 100) * d.total) - d.caught) : 0;
+}
+
+function renderChips(d) {
+  const all = [['전체', d.caught, d.total], ...d.langs.map((l) => {
+    const g = d.species.filter((s) => s.lang === l);
+    return [l, g.filter((s) => s.seen).length, g.length];
+  })];
+  $('langs').innerHTML = all.map(([l, a, b]) =>
+    `<button class="chip" data-lang="${esc(l)}" aria-pressed="${state.lang === l}">${esc(l)}<span class="n">${a}/${b}</span></button>`).join('');
+}
+
+function cardHtml(s) {
+  if (!s.seen) {
+    return `<div class="card unseen" aria-label="${fmtNo(s.no)} 아직 만나지 못한 에러"><div class="top"><span class="no">${fmtNo(s.no)}</span></div>
+      <div class="sil">???</div><div class="meta"><span>${esc(s.lang)}</span></div></div>`;
+  }
+  const fresh = state.fresh.has(s.id);
+  return `<button class="card r${s.rarity}${fresh ? ' fresh' : ''}" data-id="${esc(s.id)}">
+    ${fresh ? '<span class="badge">NEW</span>' : ''}
+    <div class="top"><span class="no">${fmtNo(s.no)}</span><span class="stars" title="${RARITY_LABEL[s.rarity]}">${stars(s.rarity)}</span></div>
+    <div class="name">${esc(s.name)}</div>
+    <div class="meta">${typeTag(s.type)}<span class="count">×${s.entry.count}</span></div></button>`;
+}
+
+function renderDex(d) {
+  const q = state.q.trim().toLowerCase();
+  let list = d.species.filter((s) => (state.lang === '전체' || s.lang === state.lang));
+  if (state.onlySeen || q) list = list.filter((s) => s.seen);
+  if (q) list = list.filter((s) => s.name.toLowerCase().includes(q) || s.lang.toLowerCase().includes(q) || s.type.includes(q));
+  const sorters = {
+    no: (a, b) => a.no - b.no,
+    count: (a, b) => (b.entry?.count ?? -1) - (a.entry?.count ?? -1) || a.no - b.no,
+    recent: (a, b) => (b.entry?.firstSeen ?? '').localeCompare(a.entry?.firstSeen ?? '') || a.no - b.no,
+    rarity: (a, b) => (b.rarity ?? 0) - (a.rarity ?? 0) || a.no - b.no,
+  };
+  list.sort(sorters[state.sort]);
+
+  let html = '';
+  if (!d.caught && !d.unknown.length) {
+    html += `<div class="empty">아직 텅 빈 도감입니다. 터미널에서 <code>errdex run -- python3 -c "1/0"</code> 을 실행해 보세요.<br>잡는 순간 여기에 나타납니다.</div>`;
+  }
+  if (state.sort === 'no' && state.lang === '전체' && !q) {
+    for (const l of d.langs) {
+      const g = list.filter((s) => s.lang === l);
+      if (!g.length) continue;
+      const all = d.species.filter((s) => s.lang === l);
+      html += `<div class="group-title">${esc(l)} <span>${all.filter((s) => s.seen).length}/${all.length}</span></div><div class="grid">${g.map(cardHtml).join('')}</div>`;
+    }
+  } else if (list.length) {
+    html += `<div class="grid">${list.map(cardHtml).join('')}</div>`;
+  } else if (d.caught) {
+    html += `<div class="empty">조건에 맞는 에러가 없습니다.</div>`;
+  }
+  const unk = d.unknown.filter((u) => (state.lang === '전체' || u.lang === state.lang) && (!q || u.name.toLowerCase().includes(q)));
+  if (unk.length) {
+    html += `<div class="group-title">도감 외 발견 <span>${unk.length}종 · 아직 도감에 실리지 않은 신종</span></div><div class="unknown-list">${
+      unk.map((u) => `<button class="card unk" data-unk="${esc(u.id)}"><div class="top"><span class="no">#???</span><span class="count">×${u.entry.count}</span></div>
+        <div class="name">${esc(u.name)}</div><div class="meta"><span>${esc(u.lang)}</span><span>${ago(u.entry.firstSeen)}</span></div></button>`).join('')}</div>`;
+  }
+  $('dex').innerHTML = html;
+}
+
+function renderSide(d) {
+  const all = [...d.species.filter((s) => s.seen).map((s) => ({ name: s.name, lang: s.lang, count: s.entry.count })),
+    ...d.unknown.map((u) => ({ name: u.name + '?', lang: u.lang, count: u.entry.count }))].sort((a, b) => b.count - a.count).slice(0, 5);
+  const max = all[0]?.count || 1;
+  $('top').innerHTML = all.length ? all.map((t) => `<div class="row"><span class="lbl">${esc(t.name)}<small>${esc(t.lang)}</small></span><span class="num">×${t.count}</span>
+    <div class="bar"><div style="width:${(t.count / max) * 100}%"></div></div></div>`).join('') : '<div class="num">아직 기록이 없습니다.</div>';
+  $('langstat').innerHTML = d.langs.map((l) => {
+    const g = d.species.filter((s) => s.lang === l), a = g.filter((s) => s.seen).length;
+    return `<div class="row"><span class="lbl">${esc(l)}${a === g.length ? ' 👑' : ''}</span><span class="num">${a}/${g.length}</span>
+      <div class="bar lang"><div style="width:${(a / g.length) * 100}%"></div></div></div>`;
+  }).join('');
+  const recent = d.species.filter((s) => s.seen).sort((a, b) => b.entry.firstSeen.localeCompare(a.entry.firstSeen)).slice(0, 6);
+  $('recent').innerHTML = recent.length ? recent.map((s) => `<div class="recent"><span class="nm"><small>${fmtNo(s.no)}</small>${esc(s.name)}</span><span class="when">${ago(s.entry.firstSeen)}</span></div>`).join('')
+    : '<div class="num">아직 기록이 없습니다.</div>';
+}
+
+function openDetail(item, unknown) {
+  const e = item.entry;
+  const rows = [
+    ['첫 조우', `${fmtDate(e.firstSeen)} <span style="color:var(--muted)">(${ago(e.firstSeen)})</span>`],
+    ['최근 조우', `${fmtDate(e.lastSeen)} <span style="color:var(--muted)">(${ago(e.lastSeen)})</span>`],
+    ['조우 횟수', `<b>${e.count}회</b>`],
+    ['명령어', e.firstCommand ? `<code>${esc(e.firstCommand)}</code>` : '–'],
+    ['위치', e.cwd ? `<code>${esc(e.cwd)}</code>` : '–'],
+    ['표본', e.example ? `<pre>${esc(e.example)}</pre>` : '–'],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const hero = unknown
+    ? `<div class="no">#??? · 미기록종</div><h2>${esc(item.name)}</h2><div class="tags">${esc(item.lang)}</div>`
+    : `<div class="no">${fmtNo(item.no)} · ${esc(item.lang)}</div><h2>${esc(item.name)}</h2>
+       <div class="tags"><span class="stars">${'★'.repeat(item.rarity)}${'☆'.repeat(5 - item.rarity)}</span>${RARITY_LABEL[item.rarity]} ${typeTag(item.type)}</div>`;
+  const desc = unknown ? '도감에 아직 실리지 않은 종입니다. 학계에 보고할 가치가 있을지도…?' : `“${esc(item.desc)}”`;
+  const dlg = $('dlg');
+  dlg.innerHTML = `<div class="detail ${unknown ? '' : 'r' + item.rarity}" tabindex="-1" autofocus><div class="hero">${hero}<button class="close" aria-label="닫기">✕</button></div>
+    <div class="desc">${desc}</div><dl>${rows}</dl></div>`;
+  dlg.querySelector('.close').onclick = () => dlg.close();
+  dlg.showModal();
+}
+
+function toast(s) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (s.rarity === 5 ? ' legend' : '');
+  t.innerHTML = `<b>${s.rarity === 5 ? '🌟 전설의 에러 출현!' : '✨ 새로운 에러 발견!'}</b><span>${fmtNo(s.no)} ${esc(s.name)}</span>`;
+  $('toasts').append(t);
+  setTimeout(() => t.remove(), 6000);
+}
+
+function render() {
+  const d = state.data;
+  if (!d) return;
+  renderSummary(d); renderChips(d); renderDex(d); renderSide(d);
+}
+
+async function refresh() {
+  try {
+    const res = await fetch('/api/dex', { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const d = await res.json();
+    const seenIds = new Set(d.species.filter((s) => s.seen).map((s) => s.id));
+    if (state.known) {
+      for (const s of d.species) if (s.seen && !state.known.has(s.id)) { state.fresh.add(s.id); toast(s); }
+    }
+    const changed = JSON.stringify(d) !== JSON.stringify(state.data);
+    state.known = seenIds;
+    state.data = d;
+    $('live').classList.remove('off');
+    $('live').querySelector('span').textContent = '실시간 반영 중';
+    if (changed && !$('dlg').open) render();
+    if (!state.hashDone) { state.hashDone = true; openFromHash(); }
+  } catch {
+    $('live').classList.add('off');
+    $('live').querySelector('span').textContent = '연결 끊김 (errdex ui 가 꺼졌나요?)';
+  }
+}
+
+$('langs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lang]');
+  if (b) { state.lang = b.dataset.lang; render(); }
+});
+$('q').addEventListener('input', (e) => { state.q = e.target.value; renderDex(state.data); });
+$('sort').addEventListener('change', (e) => { state.sort = e.target.value; renderDex(state.data); });
+$('onlySeen').addEventListener('change', (e) => { state.onlySeen = e.target.checked; renderDex(state.data); });
+$('dex').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-id],[data-unk]');
+  if (!c) return;
+  if (c.dataset.id) openDetail(state.data.species.find((s) => s.id === c.dataset.id), false);
+  else openDetail(state.data.unknown.find((u) => u.id === c.dataset.unk), true);
+});
+$('dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') e.target.close(); });
+$('dlg').addEventListener('close', render);
+
+// #no-4 처럼 주소 뒤에 붙이면 해당 종의 상세 카드를 바로 연다
+function openFromHash() {
+  const m = location.hash.match(/^#no-(\d+)$/);
+  const s = m && state.data.species.find((x) => x.no === Number(m[1]) && x.seen);
+  if (s) openDetail(s, false);
+}
+window.addEventListener('hashchange', openFromHash);
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

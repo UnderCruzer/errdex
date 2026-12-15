@@ -5,6 +5,8 @@ import { constants as osConstants } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import { detect } from '../src/detect.js';
 import { load, save, record, reset, dexPath, totalEncounters } from '../src/store.js';
+import { notify, notifyEnabled, buildNotification } from '../src/notify.js';
+import { TOTAL, SPECIES } from '../src/species.js';
 import {
   palette, colorEnabled, renderFindings, renderNothing, renderDex, findSpecies, renderCard, renderStats, renderHelp,
 } from '../src/ui.js';
@@ -28,6 +30,9 @@ function collect(text, { cmd, signal, label, exitCode }) {
     const results = record(dex, findings, { command: label.slice(0, 300), cwd: process.cwd() });
     save(dex);
     process.stderr.write('\n' + renderFindings(results, dex, err) + '\n');
+    if (notifyEnabled()) {
+      notify(buildNotification(results, SPECIES.filter((s) => dex.caught[s.id]).length, TOTAL));
+    }
   } catch (e) {
     process.stderr.write(err.gray(`errdex: 기록 중 문제가 생겼습니다 (${e.message})`) + '\n');
   }
@@ -128,6 +133,37 @@ function show(args) {
   return 0;
 }
 
+async function ui(args) {
+  const { createDexServer, listen, openBrowser } = await import('../src/web.js');
+  const portArg = args.find((a) => a.startsWith('--port='))?.split('=')[1] ?? (args.includes('--port') ? args[args.indexOf('--port') + 1] : undefined);
+  const port = portArg === undefined ? 7979 : Number(portArg);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    process.stderr.write(`포트 번호가 이상합니다: ${portArg}\n`);
+    return 2;
+  }
+  const server = createDexServer();
+  let actual;
+  try {
+    actual = await listen(server, port);
+  } catch (e) {
+    process.stderr.write(`errdex ui 를 열 수 없습니다: ${e.message}\n`);
+    return 1;
+  }
+  const url = `http://localhost:${actual}/`;
+  process.stdout.write(
+    `\n  ${out.bold('📕 errdex ui')} 가 열렸습니다 → ${out.cyan(url)}\n` +
+      (actual !== port && port !== 0 ? out.gray(`  (포트 ${port} 는 사용 중이라 ${actual} 로 열었습니다)\n`) : '') +
+      out.gray('  다른 터미널에서 errdex run 으로 채집하면 화면에 바로 반영됩니다. 끝내려면 Ctrl-C\n\n'),
+  );
+  if (!args.includes('--no-open')) openBrowser(url);
+  await new Promise((resolve) => {
+    const stop = () => server.close(() => resolve());
+    process.once('SIGINT', () => { process.stdout.write(out.gray('\n  도감을 덮었습니다. 또 만나요!\n')); stop(); server.closeAllConnections?.(); });
+    process.once('SIGTERM', () => { stop(); server.closeAllConnections?.(); });
+  });
+  return 0;
+}
+
 function stats() {
   process.stdout.write(renderStats(load(), out) + '\n');
   return 0;
@@ -184,6 +220,9 @@ async function main() {
       return show(rest);
     case 'stats':
       return stats();
+    case 'ui':
+    case 'web':
+      return ui(rest);
     case 'reset':
       return resetCmd(rest);
     case 'path':

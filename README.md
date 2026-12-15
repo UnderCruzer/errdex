@@ -43,6 +43,7 @@ errdex run -- <명령...>       # 명령을 실행하며 stderr에서 에러 채
 errdex                        # 진행률 + 도감 목록
 errdex show <번호|이름>       # 상세 카드 (예: errdex show 9, errdex show KeyError)
 errdex stats                  # 통계
+errdex ui                     # 브라우저로 도감 보기 (실시간 반영)
 errdex reset                  # 도감 초기화 (확인 후, dex.json.bak 으로 백업)
 ```
 
@@ -143,6 +144,34 @@ BananaError: ripe
   ...
 ```
 
+## 🖥️ 웹 도감 (`errdex ui`)
+
+```bash
+errdex ui                # http://localhost:7979 이 브라우저로 열립니다
+errdex ui --port 8080    # 포트 지정 (사용 중이면 남는 포트로 자동 변경)
+errdex ui --no-open      # 브라우저는 열지 않고 주소만 출력
+```
+
+- 카드 그리드 도감: 못 만난 에러는 `???` 실루엣, 전설급은 반짝이는 테두리
+- 언어 필터, 이름 검색, 정렬(번호·많이 만난 순·최근 발견·희귀도), "잡은 것만" 보기
+- 카드를 누르면 상세 정보 (첫 조우 시각, 명령어, 위치, 에러 표본)
+- 칭호 시스템: 에러 새내기 → 디버깅 견습생 → 스택트레이스 탐험가 → 버그 사냥꾼 → 에러 박사 → 에러 마스터
+- **실시간 반영**: 켜둔 채로 다른 터미널에서 `errdex run`을 하면 새 카드가 NEW 배지와 함께 나타납니다
+- `http://localhost:7979/#no-77` 처럼 번호를 붙이면 그 종의 상세 카드가 바로 열립니다
+- 내 컴퓨터(127.0.0.1)에서만 열리고, 외부 사이트에서는 도감을 읽을 수 없습니다
+
+<p align="center"><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/web.png" alt="웹 도감" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/UnderCruzer/errdex/main/docs/screenshots/web-detail.png" alt="웹 도감 상세 카드" width="820"></p>
+
+## 🔔 데스크톱 알림
+
+새로운 에러를 잡으면 OS 알림이 뜹니다 (macOS 알림 센터, Linux `notify-send`, Windows 풍선 알림).
+전설급이면 "🌟 전설의 에러 출현!"으로 바뀝니다.
+
+- 터미널에서 직접 실행할 때만 뜨고, CI(`CI` 환경변수)에서는 뜨지 않습니다
+- 끄기: `export ERRDEX_NOTIFY=0` · 항상 켜기: `ERRDEX_NOTIFY=1`
+- macOS에서 알림이 안 보이면 시스템 설정 → 알림 → "스크립트 편집기"를 허용하세요
+
 ## 💡 alias 팁
 
 매번 `errdex run`을 치기 귀찮다면 셸 설정(`~/.zshrc`, `~/.bashrc`)에 추가하세요.
@@ -195,6 +224,7 @@ alias e='errdex run'
 | --- | --- |
 | `NO_COLOR` | 설정되어 있으면 색상을 끕니다 (TTY가 아닐 때도 자동으로 꺼짐) |
 | `ERRDEX_HOME` | 도감 저장 폴더 (기본값 `~/.errdex`) |
+| `ERRDEX_NOTIFY` | `0`이면 데스크톱 알림 끄기, `1`이면 항상 켜기 |
 
 도감 파일은 `~/.errdex/dex.json`이며, 종마다 첫 조우·최근 조우 시각, 횟수, 처음 만난 명령어와 위치, 예시 메시지를 담습니다.
 처음 만난 명령어가 기록되므로, 명령줄에 비밀번호나 토큰을 넣는 습관이 있다면 주의하세요.
