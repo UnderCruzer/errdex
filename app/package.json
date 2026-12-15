@@ -1,7 +1,7 @@
 {
   "name": "errdex-app",
   "productName": "errdex",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "errdex 데스크톱 앱 — 내 에러 도감을 창과 메뉴바에서",
   "author": "UnderCruzer",
@@ -40,6 +40,13 @@
       "target": [
         {
           "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
           "arch": [
             "arm64",
             "x64"
@@ -86,10 +93,21 @@
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "errdex",
       "artifactName": "errdex-${version}-windows-setup.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "UnderCruzer",
+        "repo": "errdex",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

@@ -10,6 +10,10 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import fs from 'node:fs';
 import os from 'node:os';
+import updaterPkg from 'electron-updater';
+
+const { autoUpdater } = updaterPkg;
+const REPO_URL = 'https://github.com/UnderCruzer/errdex';
 
 const run = promisify(execFile);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -30,7 +34,7 @@ const { SPECIES, TOTAL, byId, formatNo } = await cli('src/species.js');
 
 // ── 설정 ─────────────────────────────────────────────────
 const SETTINGS = join(app.getPath('userData'), 'settings.json');
-const settings = { notify: true, cliPrompted: false };
+const settings = { notify: true, cliPrompted: false, autoUpdate: true, notifiedVersion: null };
 try { Object.assign(settings, JSON.parse(fs.readFileSync(SETTINGS, 'utf8'))); } catch { /* 첫 실행 */ }
 const saveSettings = () => {
   fs.mkdirSync(dirname(SETTINGS), { recursive: true });
@@ -219,6 +223,103 @@ async function firstRunPrompt() {
   if (response === 0) installCli();
 }
 
+// ── 자동 업데이트 ────────────────────────────────────────
+// Windows: 백그라운드로 내려받고, 재시작하면 설치된다.
+// macOS: 자동 설치(Squirrel.Mac)는 유료 Apple 개발자 서명이 있어야 동작한다.
+//        서명 전까지는 새 버전을 감지해 알리고 다운로드 페이지를 연다.
+const update = { state: 'idle', version: null, percent: 0, manual: false };
+const canAutoInstall = !isMac;
+const releasePage = (v) => `${REPO_URL}/releases/tag/v${v}`;
+
+async function setupUpdater() {
+  if (!app.isPackaged) {
+    if (!process.env.ERRDEX_UPDATE_TEST) return; // 개발 중에는 테스트할 때만
+    autoUpdater.forceDevUpdateConfig = true;
+    autoUpdater.updateConfigPath = join(HERE, 'dev-app-update.yml');
+    if (process.env.ERRDEX_UPDATE_TEST_VERSION) {
+      const { SemVer } = (await import('semver')).default;
+      autoUpdater.currentVersion = new SemVer(process.env.ERRDEX_UPDATE_TEST_VERSION);
+    }
+  }
+  autoUpdater.autoDownload = canAutoInstall;
+  autoUpdater.autoInstallOnAppQuit = canAutoInstall;
+  autoUpdater.logger = { info() {}, warn() {}, debug() {}, error: (e) => console.error('[updater]', e) };
+
+  autoUpdater.on('checking-for-update', () => { update.state = 'checking'; updateTray(); });
+  autoUpdater.on('update-not-available', (info) => {
+    update.state = 'latest';
+    updateTray();
+    if (update.manual) dialog.showMessageBox({ type: 'info', message: '최신 버전입니다 ✨', detail: `errdex v${app.getVersion()} 을(를) 쓰고 있습니다.` });
+  });
+  autoUpdater.on('update-available', async (info) => {
+    update.version = info.version;
+    update.state = canAutoInstall ? 'downloading' : 'available';
+    updateTray();
+    if (canAutoInstall) return; // 다 받으면 update-downloaded 에서 알린다
+    const first = settings.notifiedVersion !== info.version;
+    if (first || update.manual) {
+      settings.notifiedVersion = info.version;
+      saveSettings();
+      const n = new Notification({ title: `⬆️ errdex v${info.version} 이(가) 나왔습니다`, body: '눌러서 다운로드 페이지 열기' });
+      n.on('click', () => shell.openExternal(releasePage(info.version)));
+      n.show();
+      const { response } = await dialog.showMessageBox({
+        type: 'info', buttons: ['다운로드 페이지 열기', '나중에'], defaultId: 0, cancelId: 1,
+        message: `새 버전 v${info.version} 이(가) 나왔습니다`,
+        detail: `지금 버전: v${app.getVersion()}\n\n새 dmg를 받아 Applications 폴더에 덮어쓰면 됩니다. 도감 기록은 그대로 유지됩니다.`,
+      });
+      if (response === 0) shell.openExternal(releasePage(info.version));
+    }
+  });
+  autoUpdater.on('download-progress', (p) => { update.percent = Math.floor(p.percent); updateTray(); });
+  autoUpdater.on('update-downloaded', async (info) => {
+    update.version = info.version;
+    update.state = 'ready';
+    updateTray();
+    new Notification({ title: `🔄 errdex v${info.version} 준비 완료`, body: '재시작하면 설치됩니다. (종료할 때 자동으로 설치돼요)' }).show();
+    const { response } = await dialog.showMessageBox({
+      type: 'info', buttons: ['지금 재시작', '나중에'], defaultId: 0, cancelId: 1,
+      message: `errdex v${info.version} 업데이트를 받았습니다`,
+      detail: '지금 재시작해서 설치할까요? 나중에 앱을 종료할 때 자동으로 설치됩니다.',
+    });
+    if (response === 0) installUpdate();
+  });
+  autoUpdater.on('error', (e) => {
+    update.state = 'error';
+    updateTray();
+    if (update.manual) dialog.showErrorBox('업데이트를 확인하지 못했습니다', String(e?.message || e));
+  });
+
+  setTimeout(() => settings.autoUpdate && checkUpdates(false), 10_000);
+  setInterval(() => settings.autoUpdate && checkUpdates(false), 6 * 60 * 60 * 1000);
+}
+
+function checkUpdates(manual) {
+  if (!app.isPackaged && !process.env.ERRDEX_UPDATE_TEST) {
+    if (manual) dialog.showMessageBox({ type: 'info', message: '개발 모드에서는 업데이트를 확인하지 않습니다.' });
+    return;
+  }
+  if (['checking', 'downloading'].includes(update.state)) return;
+  update.manual = manual;
+  autoUpdater.checkForUpdates().catch(() => {}); // 오류는 'error' 이벤트에서 처리
+}
+
+function installUpdate() {
+  quitting = true;
+  unmarkRunning();
+  setImmediate(() => autoUpdater.quitAndInstall(false, true));
+}
+
+function updateMenuItem() {
+  switch (update.state) {
+    case 'available': return { label: `⬆️ v${update.version} 다운로드…`, click: () => shell.openExternal(releasePage(update.version)) };
+    case 'downloading': return { label: `⬇️ v${update.version} 받는 중… ${update.percent}%`, enabled: false };
+    case 'ready': return { label: `🔄 재시작하여 v${update.version} 설치`, click: installUpdate };
+    case 'checking': return { label: '업데이트 확인 중…', enabled: false };
+    default: return { label: '업데이트 확인…', click: () => checkUpdates(true) };
+  }
+}
+
 // ── 메뉴바 / 트레이 ──────────────────────────────────────
 const loginHidden = () => process.argv.includes('--hidden') || app.getLoginItemSettings().wasOpenedAtLogin;
 function setLogin(on) {
@@ -237,7 +338,10 @@ function trayMenu() {
     { label: '새 에러 알림', type: 'checkbox', checked: settings.notify, click: (i) => { settings.notify = i.checked; saveSettings(); } },
     { label: '로그인 시 자동 실행', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (i) => setLogin(i.checked) },
     { type: 'separator' },
-    { label: 'GitHub', click: () => shell.openExternal('https://github.com/UnderCruzer/errdex') },
+    updateMenuItem(),
+    { label: '업데이트 자동 확인', type: 'checkbox', checked: settings.autoUpdate, click: (i) => { settings.autoUpdate = i.checked; saveSettings(); } },
+    { type: 'separator' },
+    { label: `GitHub · v${app.getVersion()}`, click: () => shell.openExternal(REPO_URL) },
     { label: 'errdex 종료', role: 'quit' },
   ]);
 }
@@ -267,6 +371,7 @@ function appMenu() {
       submenu: [
         { role: 'about', label: 'errdex 정보' },
         { type: 'separator' },
+        { label: '업데이트 확인…', click: () => checkUpdates(true) },
         { label: '터미널 명령 설치…', click: installCli },
         { type: 'separator' },
         { role: 'hide', label: 'errdex 가리기' },
@@ -315,4 +420,5 @@ app.whenReady().then(async () => {
     showWindow();
     firstRunPrompt();
   }
+  setupUpdater();
 });

@@ -1,6 +1,7 @@
 # 데스크톱 앱(.dmg / .exe) 빌드
 # - v* 태그가 올라오면 macOS(arm64, x64)와 Windows(x64)용을 빌드해 같은 이름의 Release에 첨부한다
 # - Actions 탭에서 수동 실행하면 빌드 결과를 artifact로만 남긴다
+# - latest.yml / latest-mac.yml 은 앱의 자동 업데이트가 새 버전을 찾는 데 쓴다
 name: desktop
 
 on:
@@ -19,10 +20,10 @@ jobs:
         include:
           - os: macos-latest
             args: --mac dmg --arm64 --x64
-            files: dist/*.dmg
+            files: dist/*.dmg dist/*.zip dist/*.blockmap dist/latest-mac.yml
           - os: windows-latest
             args: --win nsis --x64
-            files: dist/*.exe
+            files: dist/*.exe dist/*.blockmap dist/latest.yml
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -52,7 +53,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: errdex-${{ runner.os }}
-          path: app/${{ matrix.files }}
+          path: |
+            app/dist/*.dmg
+            app/dist/*.zip
+            app/dist/*.exe
+            app/dist/*.yml
+            app/dist/*.blockmap
           if-no-files-found: error
 
       - name: Release에 첨부

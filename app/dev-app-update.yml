@@ -1,0 +1,4 @@
+provider: github
+owner: UnderCruzer
+repo: errdex
+updaterCacheDirName: errdex-updater
